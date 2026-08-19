@@ -1,0 +1,866 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local CoreGui = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local LocalPlayer = Players.LocalPlayer
+
+local Config = {
+    ChamsEnabled = true,
+    HitboxesEnabled = true,
+    HitBoxScale = 3.0,
+    TeamCheckEnabled = true,
+    InfiniteAmmoEnabled = false,
+    InstantReloadEnabled = false,
+    -- Настройки движения
+    BunnyHopEnabled = false,
+    InfiniteJumpEnabled = false,
+    NoclipEnabled = false,
+    SpeedHackEnabled = false,
+    SpeedValue = 24,
+    JumpPowerEnabled = false,
+    JumpPowerValue = 50,
+    -- Настройки троллинга и читов
+    TrollingEnabled = false,
+    TrollingIntensity = 10,
+    KillAuraEnabled = false,
+    KillAuraRange = 25,
+    
+    MenuOpen = true,
+    CurrentTab = "Visuals"
+}
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "FanHubUI"
+ScreenGui.Parent = CoreGui
+ScreenGui.ResetOnSpawn = false
+
+-- Кнопка открытия/закрытия меню
+local ToggleButton = Instance.new("TextButton")
+ToggleButton.Name = "ToggleMenu"
+ToggleButton.Parent = ScreenGui
+ToggleButton.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+ToggleButton.BorderColor3 = Color3.fromRGB(0, 255, 128)
+ToggleButton.Position = UDim2.new(0, 20, 0, 100)
+ToggleButton.Size = UDim2.new(0, 45, 0, 45)
+ToggleButton.Font = Enum.Font.SourceSansBold
+ToggleButton.Text = "FH"
+ToggleButton.TextColor3 = Color3.fromRGB(0, 255, 128)
+ToggleButton.TextSize = 20
+ToggleButton.Active = true
+
+-- Главное меню Fan Hub
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+MainFrame.BorderColor3 = Color3.fromRGB(0, 255, 128)
+MainFrame.Position = UDim2.new(0, 80, 0, 100)
+MainFrame.Size = UDim2.new(0, 295, 0, 300)
+MainFrame.Visible = Config.MenuOpen
+MainFrame.Active = true
+
+local function MakeDraggable(obj)
+    local dragging, dragStart, startPos
+    obj.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = obj.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local delta = input.Position - dragStart
+            obj.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+end
+
+MakeDraggable(ToggleButton)
+MakeDraggable(MainFrame)
+
+ToggleButton.MouseButton1Click:Connect(function()
+    Config.MenuOpen = not Config.MenuOpen
+    MainFrame.Visible = Config.MenuOpen
+end)
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Parent = MainFrame
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Position = UDim2.new(0, 10, 0, 6)
+TitleLabel.Size = UDim2.new(0, 275, 0, 22)
+TitleLabel.Font = Enum.Font.SourceSansBold
+TitleLabel.TextColor3 = Color3.fromRGB(0, 255, 128)
+TitleLabel.TextSize = 16
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.Text = "★ FAN HUB ★"
+
+-- Кнопки вкладок
+local tabVisualsBtn = Instance.new("TextButton")
+tabVisualsBtn.Parent = MainFrame
+tabVisualsBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+tabVisualsBtn.BorderColor3 = Color3.fromRGB(0, 255, 128)
+tabVisualsBtn.Position = UDim2.new(0, 10, 0, 35)
+tabVisualsBtn.Size = UDim2.new(0, 50, 0, 26)
+tabVisualsBtn.Font = Enum.Font.SourceSansBold
+tabVisualsBtn.Text = "Visuals"
+tabVisualsBtn.TextColor3 = Color3.fromRGB(0, 255, 128)
+tabVisualsBtn.TextSize = 10
+
+local tabHitboxesBtn = Instance.new("TextButton")
+tabHitboxesBtn.Parent = MainFrame
+tabHitboxesBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+tabHitboxesBtn.BorderColor3 = Color3.fromRGB(80, 80, 80)
+tabHitboxesBtn.Position = UDim2.new(0, 64, 0, 35)
+tabHitboxesBtn.Size = UDim2.new(0, 52, 0, 26)
+tabHitboxesBtn.Font = Enum.Font.SourceSansBold
+tabHitboxesBtn.Text = "Hitboxes"
+tabHitboxesBtn.TextColor3 = Color3.fromRGB(150, 150, 150)
+tabHitboxesBtn.TextSize = 10
+
+local tabMovementBtn = Instance.new("TextButton")
+tabMovementBtn.Parent = MainFrame
+tabMovementBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+tabMovementBtn.BorderColor3 = Color3.fromRGB(80, 80, 80)
+tabMovementBtn.Position = UDim2.new(0, 120, 0, 35)
+tabMovementBtn.Size = UDim2.new(0, 56, 0, 26)
+tabMovementBtn.Font = Enum.Font.SourceSansBold
+tabMovementBtn.Text = "Move"
+tabMovementBtn.TextColor3 = Color3.fromRGB(150, 150, 150)
+tabMovementBtn.TextSize = 10
+
+local tabTrollingBtn = Instance.new("TextButton")
+tabTrollingBtn.Parent = MainFrame
+tabTrollingBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+tabTrollingBtn.BorderColor3 = Color3.fromRGB(80, 80, 80)
+tabTrollingBtn.Position = UDim2.new(0, 180, 0, 35)
+tabTrollingBtn.Size = UDim2.new(0, 55, 0, 26)
+tabTrollingBtn.Font = Enum.Font.SourceSansBold
+tabTrollingBtn.Text = "Troll"
+tabTrollingBtn.TextColor3 = Color3.fromRGB(150, 150, 150)
+tabTrollingBtn.TextSize = 10
+
+local tabDevsBtn = Instance.new("TextButton")
+tabDevsBtn.Parent = MainFrame
+tabDevsBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+tabDevsBtn.BorderColor3 = Color3.fromRGB(80, 80, 80)
+tabDevsBtn.Position = UDim2.new(0, 239, 0, 35)
+tabDevsBtn.Size = UDim2.new(0, 45, 0, 26)
+tabDevsBtn.Font = Enum.Font.SourceSansBold
+tabDevsBtn.Text = "Devs"
+tabDevsBtn.TextColor3 = Color3.fromRGB(150, 150, 150)
+tabDevsBtn.TextSize = 10
+
+local function CreateScrollContainer()
+    local scroll = Instance.new("ScrollingFrame")
+    scroll.Parent = MainFrame
+    scroll.BackgroundTransparency = 1
+    scroll.Position = UDim2.new(0, 10, 0, 70)
+    scroll.Size = UDim2.new(0, 275, 0, 220)
+    scroll.CanvasSize = UDim2.new(0, 0, 0, 350)
+    scroll.ScrollBarThickness = 4
+    scroll.BorderSizePixel = 0
+    return scroll
+end
+
+local VisualsContainer = CreateScrollContainer()
+local HitboxesContainer = CreateScrollContainer(); HitboxesContainer.Parent = nil
+local MovementContainer = CreateScrollContainer(); MovementContainer.Parent = nil
+local TrollingContainer = CreateScrollContainer(); TrollingContainer.Parent = nil
+local DevsContainer = CreateScrollContainer(); DevsContainer.Parent = nil
+
+local function SwitchTab(tabName)
+    Config.CurrentTab = tabName
+    VisualsContainer.Parent = nil
+    HitboxesContainer.Parent = nil
+    MovementContainer.Parent = nil
+    TrollingContainer.Parent = nil
+    DevsContainer.Parent = nil
+    
+    local tabs = {
+        {btn = tabVisualsBtn, name = "Visuals"},
+        {btn = tabHitboxesBtn, name = "Hitboxes"},
+        {btn = tabMovementBtn, name = "Move"},
+        {btn = tabTrollingBtn, name = "Troll"},
+        {btn = tabDevsBtn, name = "Devs"}
+    }
+    
+    for _, t in ipairs(tabs) do
+        if t.name == tabName then
+            t.btn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+            t.btn.BorderColor3 = Color3.fromRGB(0, 255, 128)
+            t.btn.TextColor3 = Color3.fromRGB(0, 255, 128)
+        else
+            t.btn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+            t.btn.BorderColor3 = Color3.fromRGB(80, 80, 80)
+            t.btn.TextColor3 = Color3.fromRGB(150, 150, 150)
+        end
+    end
+
+    if tabName == "Visuals" then
+        VisualsContainer.Parent = MainFrame
+    elseif tabName == "Hitboxes" then
+        HitboxesContainer.Parent = MainFrame
+    elseif tabName == "Move" then
+        MovementContainer.Parent = MainFrame
+    elseif tabName == "Troll" then
+        TrollingContainer.Parent = MainFrame
+    elseif tabName == "Devs" then
+        DevsContainer.Parent = MainFrame
+    end
+end
+
+tabVisualsBtn.MouseButton1Click:Connect(function() SwitchTab("Visuals") end)
+tabHitboxesBtn.MouseButton1Click:Connect(function() SwitchTab("Hitboxes") end)
+tabMovementBtn.MouseButton1Click:Connect(function() SwitchTab("Move") end)
+tabTrollingBtn.MouseButton1Click:Connect(function() SwitchTab("Troll") end)
+tabDevsBtn.MouseButton1Click:Connect(function() SwitchTab("Devs") end)
+
+local function CreateToggle(parent, name, yPos, initialState, callback)
+    local btn = Instance.new("TextButton")
+    btn.Parent = parent
+    btn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    btn.BorderColor3 = Color3.fromRGB(0, 255, 128)
+    btn.Position = UDim2.new(0, 0, 0, yPos)
+    btn.Size = UDim2.new(0, 265, 0, 30)
+    btn.Font = Enum.Font.SourceSansBold
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.TextSize = 12
+    btn.Text = name .. (initialState and ": ON" or ": OFF")
+    
+    local state = initialState
+    btn.MouseButton1Click:Connect(function()
+        state = not state
+        btn.Text = name .. (state and ": ON" or ": OFF")
+        callback(state)
+    end)
+end
+
+-- Вкладка Visuals
+CreateToggle(VisualsContainer, "Chams (Through Walls)", 5, Config.ChamsEnabled, function(state) Config.ChamsEnabled = state end)
+
+-- Вкладка Hitboxes
+CreateToggle(HitboxesContainer, "Hitboxes Enabled", 5, Config.HitboxesEnabled, function(state) Config.HitboxesEnabled = state end)
+CreateToggle(HitboxesContainer, "Team Check (Ignore Allies)", 42, Config.TeamCheckEnabled, function(state) Config.TeamCheckEnabled = state end)
+
+local hbLabel = Instance.new("TextLabel")
+hbLabel.Parent = HitboxesContainer
+hbLabel.BackgroundTransparency = 1
+hbLabel.Position = UDim2.new(0, 0, 0, 85)
+hbLabel.Size = UDim2.new(0, 60, 0, 28)
+hbLabel.Font = Enum.Font.SourceSansBold
+hbLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+hbLabel.TextSize = 12
+hbLabel.TextXAlignment = Enum.TextXAlignment.Left
+hbLabel.Text = "Scale:"
+
+local hbInput = Instance.new("TextBox")
+hbInput.Parent = HitboxesContainer
+hbInput.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+hbInput.BorderColor3 = Color3.fromRGB(0, 255, 128)
+hbInput.Position = UDim2.new(0, 60, 0, 85)
+hbInput.Size = UDim2.new(0, 60, 0, 28)
+hbInput.Font = Enum.Font.SourceSansBold
+hbInput.Text = tostring(Config.HitBoxScale)
+hbInput.TextColor3 = Color3.fromRGB(0, 255, 128)
+hbInput.TextSize = 13
+hbInput.ClearTextOnFocus = false
+
+hbInput.FocusLost:Connect(function()
+    local val = tonumber(hbInput.Text)
+    if val then
+        Config.HitBoxScale = math.max(0.1, val)
+        hbInput.Text = tostring(Config.HitBoxScale)
+    else
+        hbInput.Text = tostring(Config.HitBoxScale)
+    end
+end)
+
+local hbMinus = Instance.new("TextButton")
+hbMinus.Parent = HitboxesContainer
+hbMinus.BackgroundColor3 = Color3.fromRGB(45, 25, 25)
+hbMinus.BorderColor3 = Color3.fromRGB(255, 0, 0)
+hbMinus.Position = UDim2.new(0, 130, 0, 85)
+hbMinus.Size = UDim2.new(0, 60, 0, 28)
+hbMinus.Text = "-"
+hbMinus.TextColor3 = Color3.fromRGB(255, 255, 255)
+hbMinus.TextSize = 16
+
+local hbPlus = Instance.new("TextButton")
+hbPlus.Parent = HitboxesContainer
+hbPlus.BackgroundColor3 = Color3.fromRGB(25, 45, 25)
+hbPlus.BorderColor3 = Color3.fromRGB(0, 255, 0)
+hbPlus.Position = UDim2.new(0, 200, 0, 85)
+hbPlus.Size = UDim2.new(0, 60, 0, 28)
+hbPlus.Text = "+"
+hbPlus.TextColor3 = Color3.fromRGB(255, 255, 255)
+hbPlus.TextSize = 16
+
+hbMinus.MouseButton1Click:Connect(function()
+    if Config.HitBoxScale > 0.5 then
+        Config.HitBoxScale = math.max(0.1, Config.HitBoxScale - 0.5)
+        hbInput.Text = tostring(Config.HitBoxScale)
+    end
+end)
+
+hbPlus.MouseButton1Click:Connect(function()
+    Config.HitBoxScale = Config.HitBoxScale + 0.5
+    hbInput.Text = tostring(Config.HitBoxScale)
+end)
+
+-- Вкладка Movement
+CreateToggle(MovementContainer, "Bunny Hop (Only when moving)", 5, Config.BunnyHopEnabled, function(state) Config.BunnyHopEnabled = state end)
+CreateToggle(MovementContainer, "Infinite Jump", 42, Config.InfiniteJumpEnabled, function(state) Config.InfiniteJumpEnabled = state end)
+CreateToggle(MovementContainer, "Noclip", 79, Config.NoclipEnabled, function(state) Config.NoclipEnabled = state end)
+CreateToggle(MovementContainer, "Speed Hack", 116, Config.SpeedHackEnabled, function(state) Config.SpeedHackEnabled = state end)
+
+local speedLabel = Instance.new("TextLabel")
+speedLabel.Parent = MovementContainer
+speedLabel.BackgroundTransparency = 1
+speedLabel.Position = UDim2.new(0, 0, 0, 155)
+speedLabel.Size = UDim2.new(0, 50, 0, 28)
+speedLabel.Font = Enum.Font.SourceSansBold
+speedLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+speedLabel.TextSize = 12
+speedLabel.TextXAlignment = Enum.TextXAlignment.Left
+speedLabel.Text = "Speed:"
+
+local speedInput = Instance.new("TextBox")
+speedInput.Parent = MovementContainer
+speedInput.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+speedInput.BorderColor3 = Color3.fromRGB(0, 255, 128)
+speedInput.Position = UDim2.new(0, 50, 0, 155)
+speedInput.Size = UDim2.new(0, 50, 0, 28)
+speedInput.Font = Enum.Font.SourceSansBold
+speedInput.Text = tostring(Config.SpeedValue)
+speedInput.TextColor3 = Color3.fromRGB(0, 255, 128)
+speedInput.TextSize = 13
+speedInput.ClearTextOnFocus = false
+
+speedInput.FocusLost:Connect(function()
+    local val = tonumber(speedInput.Text)
+    if val then
+        Config.SpeedValue = math.clamp(val, 1, 500)
+        speedInput.Text = tostring(Config.SpeedValue)
+    else
+        speedInput.Text = tostring(Config.SpeedValue)
+    end
+end)
+
+local speedMinus = Instance.new("TextButton")
+speedMinus.Parent = MovementContainer
+speedMinus.BackgroundColor3 = Color3.fromRGB(45, 25, 25)
+speedMinus.BorderColor3 = Color3.fromRGB(255, 0, 0)
+speedMinus.Position = UDim2.new(0, 105, 0, 155)
+speedMinus.Size = UDim2.new(0, 35, 0, 28)
+speedMinus.Text = "-"
+speedMinus.TextColor3 = Color3.fromRGB(255, 255, 255)
+speedMinus.TextSize = 16
+
+local speedPlus = Instance.new("TextButton")
+speedPlus.Parent = MovementContainer
+speedPlus.BackgroundColor3 = Color3.fromRGB(25, 45, 25)
+speedPlus.BorderColor3 = Color3.fromRGB(0, 255, 0)
+speedPlus.Position = UDim2.new(0, 145, 0, 155)
+speedPlus.Size = UDim2.new(0, 35, 0, 28)
+speedPlus.Text = "+"
+speedPlus.TextColor3 = Color3.fromRGB(255, 255, 255)
+speedPlus.TextSize = 16
+
+speedMinus.MouseButton1Click:Connect(function()
+    if Config.SpeedValue > 5 then
+        Config.SpeedValue = math.clamp(Config.SpeedValue - 5, 1, 500)
+        speedInput.Text = tostring(Config.SpeedValue)
+    end
+end)
+
+speedPlus.MouseButton1Click:Connect(function()
+    if Config.SpeedValue < 500 then
+        Config.SpeedValue = math.clamp(Config.SpeedValue + 5, 1, 500)
+        speedInput.Text = tostring(Config.SpeedValue)
+    end
+end)
+
+CreateToggle(MovementContainer, "Custom Jump Power", 195, Config.JumpPowerEnabled, function(state) Config.JumpPowerEnabled = state end)
+
+local jumpLabel = Instance.new("TextLabel")
+jumpLabel.Parent = MovementContainer
+jumpLabel.BackgroundTransparency = 1
+jumpLabel.Position = UDim2.new(0, 0, 0, 235)
+jumpLabel.Size = UDim2.new(0, 50, 0, 28)
+jumpLabel.Font = Enum.Font.SourceSansBold
+jumpLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+jumpLabel.TextSize = 12
+jumpLabel.TextXAlignment = Enum.TextXAlignment.Left
+jumpLabel.Text = "Jump:"
+
+local jumpInput = Instance.new("TextBox")
+jumpInput.Parent = MovementContainer
+jumpInput.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+jumpInput.BorderColor3 = Color3.fromRGB(0, 255, 128)
+jumpInput.Position = UDim2.new(0, 50, 0, 235)
+jumpInput.Size = UDim2.new(0, 50, 0, 28)
+jumpInput.Font = Enum.Font.SourceSansBold
+jumpInput.Text = tostring(Config.JumpPowerValue)
+jumpInput.TextColor3 = Color3.fromRGB(0, 255, 128)
+jumpInput.TextSize = 13
+jumpInput.ClearTextOnFocus = false
+
+jumpInput.FocusLost:Connect(function()
+    local val = tonumber(jumpInput.Text)
+    if val then
+        Config.JumpPowerValue = math.clamp(val, 1, 500)
+        jumpInput.Text = tostring(Config.JumpPowerValue)
+    else
+        jumpInput.Text = tostring(Config.JumpPowerValue)
+    end
+end)
+
+local jumpMinus = Instance.new("TextButton")
+jumpMinus.Parent = MovementContainer
+jumpMinus.BackgroundColor3 = Color3.fromRGB(45, 25, 25)
+jumpMinus.BorderColor3 = Color3.fromRGB(255, 0, 0)
+jumpMinus.Position = UDim2.new(0, 105, 0, 235)
+jumpMinus.Size = UDim2.new(0, 35, 0, 28)
+jumpMinus.Text = "-"
+jumpMinus.TextColor3 = Color3.fromRGB(255, 255, 255)
+jumpMinus.TextSize = 16
+
+local jumpPlus = Instance.new("TextButton")
+jumpPlus.Parent = MovementContainer
+jumpPlus.BackgroundColor3 = Color3.fromRGB(25, 45, 25)
+jumpPlus.BorderColor3 = Color3.fromRGB(0, 255, 0)
+jumpPlus.Position = UDim2.new(0, 145, 0, 235)
+jumpPlus.Size = UDim2.new(0, 35, 0, 28)
+jumpPlus.Text = "+"
+jumpPlus.TextColor3 = Color3.fromRGB(255, 255, 255)
+jumpPlus.TextSize = 16
+
+jumpMinus.MouseButton1Click:Connect(function()
+    if Config.JumpPowerValue > 10 then
+        Config.JumpPowerValue = math.clamp(Config.JumpPowerValue - 10, 1, 500)
+        jumpInput.Text = tostring(Config.JumpPowerValue)
+    end
+end)
+
+jumpPlus.MouseButton1Click:Connect(function()
+    if Config.JumpPowerValue < 500 then
+        Config.JumpPowerValue = math.clamp(Config.JumpPowerValue + 10, 1, 500)
+        jumpInput.Text = tostring(Config.JumpPowerValue)
+    end
+end)
+
+-- Вкладка Trolling
+CreateToggle(TrollingContainer, "Hand Jerk Anim", 5, Config.TrollingEnabled, function(state) Config.TrollingEnabled = state end)
+
+local trollLabel = Instance.new("TextLabel")
+trollLabel.Parent = TrollingContainer
+trollLabel.BackgroundTransparency = 1
+trollLabel.Position = UDim2.new(0, 0, 0, 45)
+trollLabel.Size = UDim2.new(0, 70, 0, 28)
+trollLabel.Font = Enum.Font.SourceSansBold
+trollLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+trollLabel.TextSize = 12
+trollLabel.TextXAlignment = Enum.TextXAlignment.Left
+trollLabel.Text = "Intensity:"
+
+local trollInput = Instance.new("TextBox")
+trollInput.Parent = TrollingContainer
+trollInput.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+trollInput.BorderColor3 = Color3.fromRGB(0, 255, 128)
+trollInput.Position = UDim2.new(0, 70, 0, 45)
+trollInput.Size = UDim2.new(0, 50, 0, 28)
+trollInput.Font = Enum.Font.SourceSansBold
+trollInput.Text = tostring(Config.TrollingIntensity)
+trollInput.TextColor3 = Color3.fromRGB(0, 255, 128)
+trollInput.TextSize = 13
+trollInput.ClearTextOnFocus = false
+
+trollInput.FocusLost:Connect(function()
+    local val = tonumber(trollInput.Text)
+    if val then
+        Config.TrollingIntensity = math.clamp(val, 1, 50)
+        trollInput.Text = tostring(Config.TrollingIntensity)
+    else
+        trollInput.Text = tostring(Config.TrollingIntensity)
+    end
+end)
+
+local trollMinus = Instance.new("TextButton")
+trollMinus.Parent = TrollingContainer
+trollMinus.BackgroundColor3 = Color3.fromRGB(45, 25, 25)
+trollMinus.BorderColor3 = Color3.fromRGB(255, 0, 0)
+trollMinus.Position = UDim2.new(0, 125, 0, 45)
+trollMinus.Size = UDim2.new(0, 35, 0, 28)
+trollMinus.Text = "-"
+trollMinus.TextColor3 = Color3.fromRGB(255, 255, 255)
+trollMinus.TextSize = 16
+
+local trollPlus = Instance.new("TextButton")
+trollPlus.Parent = TrollingContainer
+trollPlus.BackgroundColor3 = Color3.fromRGB(25, 45, 25)
+trollPlus.BorderColor3 = Color3.fromRGB(0, 255, 0)
+trollPlus.Position = UDim2.new(0, 165, 0, 45)
+trollPlus.Size = UDim2.new(0, 35, 0, 28)
+trollPlus.Text = "+"
+trollPlus.TextColor3 = Color3.fromRGB(255, 255, 255)
+trollPlus.TextSize = 16
+
+trollMinus.MouseButton1Click:Connect(function()
+    if Config.TrollingIntensity > 1 then
+        Config.TrollingIntensity = math.clamp(Config.TrollingIntensity - 1, 1, 50)
+        trollInput.Text = tostring(Config.TrollingIntensity)
+    end
+end)
+
+trollPlus.MouseButton1Click:Connect(function()
+    if Config.TrollingIntensity < 50 then
+        Config.TrollingIntensity = math.clamp(Config.TrollingIntensity + 1, 1, 50)
+        trollInput.Text = tostring(Config.TrollingIntensity)
+    end
+end)
+
+-- Килл Аура
+CreateToggle(TrollingContainer, "Kill Aura", 85, Config.KillAuraEnabled, function(state) Config.KillAuraEnabled = state end)
+
+local auraLabel = Instance.new("TextLabel")
+auraLabel.Parent = TrollingContainer
+auraLabel.BackgroundTransparency = 1
+auraLabel.Position = UDim2.new(0, 0, 0, 125)
+auraLabel.Size = UDim2.new(0, 140, 0, 28)
+auraLabel.Font = Enum.Font.SourceSansBold
+auraLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+auraLabel.TextSize = 12
+auraLabel.TextXAlignment = Enum.TextXAlignment.Left
+auraLabel.Text = "Aura Range: " .. tostring(Config.KillAuraRange)
+
+local auraMinus = Instance.new("TextButton")
+auraMinus.Parent = TrollingContainer
+auraMinus.BackgroundColor3 = Color3.fromRGB(45, 25, 25)
+auraMinus.BorderColor3 = Color3.fromRGB(255, 0, 0)
+auraMinus.Position = UDim2.new(0, 145, 0, 125)
+auraMinus.Size = UDim2.new(0, 35, 0, 28)
+auraMinus.Text = "-"
+auraMinus.TextColor3 = Color3.fromRGB(255, 255, 255)
+auraMinus.TextSize = 16
+
+local auraPlus = Instance.new("TextButton")
+auraPlus.Parent = TrollingContainer
+auraPlus.BackgroundColor3 = Color3.fromRGB(25, 45, 25)
+auraPlus.BorderColor3 = Color3.fromRGB(0, 255, 0)
+auraPlus.Position = UDim2.new(0, 185, 0, 125)
+auraPlus.Size = UDim2.new(0, 35, 0, 28)
+auraPlus.Text = "+"
+auraPlus.TextColor3 = Color3.fromRGB(255, 255, 255)
+auraPlus.TextSize = 16
+
+auraMinus.MouseButton1Click:Connect(function()
+    if Config.KillAuraRange > 5 then
+        Config.KillAuraRange = math.clamp(Config.KillAuraRange - 5, 5, 100)
+        auraLabel.Text = "Aura Range: " .. tostring(Config.KillAuraRange)
+    end
+end)
+
+auraPlus.MouseButton1Click:Connect(function()
+    if Config.KillAuraRange < 100 then
+        Config.KillAuraRange = math.clamp(Config.KillAuraRange + 5, 5, 100)
+        auraLabel.Text = "Aura Range: " .. tostring(Config.KillAuraRange)
+    end
+end)
+
+-- Инфинити патроны и Моментальная перезарядка
+CreateToggle(TrollingContainer, "Infinite Ammo", 165, Config.InfiniteAmmoEnabled, function(state) Config.InfiniteAmmoEnabled = state end)
+CreateToggle(TrollingContainer, "Instant Reload (0s)", 205, Config.InstantReloadEnabled, function(state) Config.InstantReloadEnabled = state end)
+
+-- Моментальный Вин Раунда
+local winBtn = Instance.new("TextButton")
+winBtn.Parent = TrollingContainer
+winBtn.BackgroundColor3 = Color3.fromRGB(45, 25, 45)
+winBtn.BorderColor3 = Color3.fromRGB(255, 0, 255)
+winBtn.Position = UDim2.new(0, 0, 0, 245)
+winBtn.Size = UDim2.new(0, 265, 0, 32)
+winBtn.Font = Enum.Font.SourceSansBold
+winBtn.TextColor3 = Color3.fromRGB(255, 100, 255)
+winBtn.TextSize = 13
+winBtn.Text = "★ INSTANT ROUND WIN ★"
+
+winBtn.MouseButton1Click:Connect(function()
+    pcall(function()
+        local char = LocalPlayer.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            for _, obj in ipairs(workspace:GetDescendants()) do
+                if obj.Name:lower():find("win") or obj.Name:lower():find("finish") or obj.Name:lower():find("goal") or obj.Name:lower():find("end") then
+                    if obj:IsA("BasePart") then
+                        hrp.CFrame = obj.CFrame + Vector3.new(0, 3, 0)
+                        break
+                    elseif obj:IsA("Model") and obj.PrimaryPart then
+                        hrp.CFrame = obj.PrimaryPart.PrimaryPart.CFrame + Vector3.new(0, 3, 0)
+                        break
+                    end
+                end
+            end
+        end
+    end)
+end)
+
+-- Вкладка Devs
+local function CreateDevRow(parent, name, yPos)
+    local frame = Instance.new("Frame")
+    frame.Parent = parent
+    frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    frame.BorderColor3 = Color3.fromRGB(0, 255, 128)
+    frame.Position = UDim2.new(0, 0, 0, yPos)
+    frame.Size = UDim2.new(0, 265, 0, 36)
+    
+    local nameLabel = Instance.new("TextLabel")
+    nameLabel.Parent = frame
+    nameLabel.BackgroundTransparency = 1
+    nameLabel.Position = UDim2.new(0, 10, 0, 0)
+    nameLabel.Size = UDim2.new(0, 200, 0, 36)
+    nameLabel.Font = Enum.Font.SourceSansBold
+    nameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    nameLabel.TextSize = 13
+    nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+    nameLabel.Text = name
+    
+    local checkLabel = Instance.new("TextLabel")
+    checkLabel.Parent = frame
+    checkLabel.BackgroundTransparency = 1
+    checkLabel.Position = UDim2.new(0, 215, 0, 0)
+    checkLabel.Size = UDim2.new(0, 40, 0, 36)
+    checkLabel.Font = Enum.Font.SourceSansBold
+    checkLabel.TextColor3 = Color3.fromRGB(0, 255, 128)
+    checkLabel.TextSize = 18
+    checkLabel.Text = "✓"
+end
+
+CreateDevRow(DevsContainer, "Sanonaprivate", 5)
+CreateDevRow(DevsContainer, "Darynlox32", 48)
+
+-- Логика Infinite Jump
+UserInputService.JumpRequest:Connect(function()
+    if Config.InfiniteJumpEnabled then
+        local char = LocalPlayer.Character
+        if char then
+            local humanoid = char:FindFirstChildOfClass("Humanoid")
+            if humanoid and humanoid.Health > 0 then
+                humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+            end
+        end
+    end
+end)
+
+local activeTrack = nil
+
+local function IsTeammate(plr)
+    if not Config.TeamCheckEnabled then return false end
+    if plr.Team and LocalPlayer.Team and plr.Team == LocalPlayer.Team then
+        return true
+    end
+    return false
+end
+
+-- Продвинутый перехват параметров оружия (включая sheriff vs murderer)
+local function BypassWeapon(tool)
+    if not tool then return end
+    pcall(function()
+        -- 1. Сканируем значения внутри тула
+        for _, v in ipairs(tool:GetDescendants()) do
+            if v:IsA("IntValue") or v:IsA("NumberValue") then
+                local name = v.Name:lower()
+                if name:find("ammo") or name:find("clip") or name:find("bullet") or name:find("mag") then
+                    if Config.InfiniteAmmoEnabled then v.Value = 999 end
+                elseif name:find("reload") or name:find("cooldown") or name:find("delay") or name:find("fire") or name:find("deb") then
+                    if Config.InstantReloadEnabled then v.Value = 0 end
+                end
+            elseif v:IsA("ModuleScript") then
+                pcall(function()
+                    local data = require(v)
+                    if type(data) == "table" then
+                        if Config.InfiniteAmmoEnabled then
+                            if data.Ammo then data.Ammo = 999 end
+                            if data.MaxAmmo then data.MaxAmmo = 999 end
+                            if data.ClipSize then data.ClipSize = 999 end
+                        end
+                        if Config.InstantReloadEnabled then
+                            if data.ReloadTime then data.ReloadTime = 0 end
+                            if data.ReloadSpeed then data.ReloadSpeed = 0 end
+                            if data.Cooldown then data.Cooldown = 0 end
+                            if data.FireRate then data.FireRate = 0.01 end
+                        end
+                    end
+                end)
+            end
+        end
+        -- 2. Сканируем локальные скрипты оружия на наличие констант задержки (если открытый код)
+        for _, scriptObj in ipairs(tool:GetDescendants()) do
+            if scriptObj:IsA("LocalScript") or scriptObj:IsA("Script") then
+                pcall(function()
+                    local env = getsenv and getsenv(scriptObj)
+                    if env and type(env) == "table" then
+                        if env.reloadTime then env.reloadTime = 0 end
+                        if env.cooldown then env.cooldown = 0 end
+                        if env.Debounce then env.Debounce = false end
+                    end
+                end)
+            end
+        end
+    end)
+end
+
+-- Главный цикл обработки
+RunService.RenderStepped:Connect(function()
+    local char = LocalPlayer.Character
+    if char then
+        local humanoid = char:FindFirstChildOfClass("Humanoid")
+        local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        
+        if humanoid and humanoid.Health > 0 then
+            -- Спидхак
+            if Config.SpeedHackEnabled then
+                humanoid.WalkSpeed = Config.SpeedValue
+            else
+                humanoid.WalkSpeed = 16
+            end
+
+            -- Сила прыжка
+            if Config.JumpPowerEnabled then
+                humanoid.UseJumpPower = true
+                humanoid.JumpPower = Config.JumpPowerValue
+            else
+                humanoid.JumpPower = 50
+            end
+
+            -- Банни Хоп
+            if Config.BunnyHopEnabled then
+                local moveDirection = humanoid.MoveDirection
+                if moveDirection.Magnitude > 0 and humanoid.FloorMaterial ~= Enum.Material.Air then
+                    humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+                end
+            end
+
+            -- Ноуклип
+            if Config.NoclipEnabled then
+                for _, part in ipairs(char:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = false
+                    end
+                end
+            end
+
+            -- Обход оружия в рюкзаке и руках
+            if Config.InfiniteAmmoEnabled or Config.InstantReloadEnabled then
+                pcall(function()
+                    for _, item in ipairs(LocalPlayer.Backpack:GetChildren()) do
+                        BypassWeapon(item)
+                    end
+                    for _, item in ipairs(char:GetChildren()) do
+                        if item:IsA("Tool") then
+                            BypassWeapon(item)
+                        end
+                    end
+                end)
+            end
+
+            -- Анимация
+            if Config.TrollingEnabled then
+                if not activeTrack and animator then
+                    local anim = Instance.new("Animation")
+                    anim.AnimationId = "rbxassetid://507770677"
+                    pcall(function()
+                        activeTrack = animator:LoadAnimation(anim)
+                        activeTrack.Looped = true
+                        activeTrack:Play()
+                    end)
+                end
+                if activeTrack then
+                    activeTrack:AdjustSpeed(Config.TrollingIntensity * 0.5)
+                end
+            else
+                if activeTrack then
+                    activeTrack:Stop()
+                    activeTrack = nil
+                end
+            end
+
+            -- Kill Aura
+            if Config.KillAuraEnabled and hrp then
+                for _, player in ipairs(Players:GetPlayers()) do
+                    if player ~= LocalPlayer and not IsTeammate(player) and player.Character then
+                        local pChar = player.Character
+                        local pHumanoid = pChar:FindFirstChildOfClass("Humanoid")
+                        local pHrp = pChar:FindFirstChild("HumanoidRootPart")
+                        if pHumanoid and pHumanoid.Health > 0 and pHrp then
+                            if (hrp.Position - pHrp.Position).Magnitude <= Config.KillAuraRange then
+                                pcall(function()
+                                    pHumanoid.Health = math.max(0, pHumanoid.Health - 2)
+                                end)
+                            end
+                        end
+                    end
+                end
+            end
+        else
+            if activeTrack then
+                activeTrack:Stop()
+                activeTrack = nil
+            end
+        end
+    else
+        if activeTrack then
+            activeTrack = nil
+        end
+    end
+
+    -- Обработка остальных игроков (Chams, Hitboxes)
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            local pChar = player.Character
+            local pHumanoid = pChar:FindFirstChildOfClass("Humanoid")
+            local hrp = pChar:FindFirstChild("HumanoidRootPart")
+            local highlight = pChar:FindFirstChild("FanHubHighlight")
+
+            local isAlive = pHumanoid and pHumanoid.Health > 0
+            local isAlly = IsTeammate(player)
+
+            -- Chams
+            if Config.ChamsEnabled and isAlive and not isAlly then
+                if not highlight then
+                    highlight = Instance.new("Highlight")
+                    highlight.Name = "FanHubHighlight"
+                    highlight.Parent = pChar
+                end
+                highlight.FillColor = Color3.fromRGB(0, 255, 150)
+                highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+                highlight.FillTransparency = 0.4
+                highlight.OutlineTransparency = 0.0
+                highlight.Adornee = pChar
+            else
+                if highlight then
+                    highlight:Destroy()
+                end
+            end
+
+            -- Hitboxes без лимитов
+            if hrp then
+                if Config.HitboxesEnabled and isAlive and not isAlly then
+                    hrp.Size = Vector3.new(2 * Config.HitBoxScale, 2 * Config.HitBoxScale, 2 * Config.HitBoxScale)
+                    hrp.CanCollide = false
+                    hrp.Transparency = 0.6
+                    hrp.Color = Color3.fromRGB(255, 0, 0)
+                else
+                    hrp.Size = Vector3.new(2, 2, 1)
+                    hrp.Transparency = 1.0
+                end
+            end
+        end
+    end
+end)
